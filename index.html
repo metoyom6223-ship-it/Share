@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>📤 نقل الملفات P2P</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <!-- ==================== PWA (ملفات محلية جنب HTML) ==================== -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#a855f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="نقل الملفات">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="نقل الملفات">
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -73,6 +86,10 @@
     button.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
     button.small { padding: 0.5rem 0.9rem; font-size: 0.85rem; }
     button.preview-btn { background: rgba(56, 189, 248, 0.15); color: var(--accent-2); }
+    button.install-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: flex; align-items: center; gap: 0.5rem; margin: 0 auto;
+    }
     .status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; padding: 0.5rem 0; }
     .status-dot {
       width: 10px; height: 10px; border-radius: 50%;
@@ -98,18 +115,14 @@
       background: var(--bg-2); border-radius: 10px;
       padding: 0.75rem 1rem; margin-bottom: 0.5rem;
     }
-    .transfer-header {
-      display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;
-    }
+    .transfer-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
     .transfer-icon {
       font-size: 1.5rem; flex-shrink: 0;
       width: 48px; height: 48px; border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
       background: rgba(255,255,255,0.05); overflow: hidden;
     }
-    .transfer-icon img {
-      width: 100%; height: 100%; object-fit: cover; border-radius: 8px;
-    }
+    .transfer-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
     .transfer-info { flex: 1; min-width: 0; }
     .transfer-name {
       font-weight: 600; font-size: 0.9rem;
@@ -132,18 +145,13 @@
       height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
       border-radius: 3px; transition: width 0.1s linear; width: 0%;
     }
-    .transfer-actions {
-      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem;
-    }
-    .transfer-actions .hint {
-      font-size: 0.8rem; color: var(--success);
-    }
+    .transfer-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+    .transfer-actions .hint { font-size: 0.8rem; color: var(--success); }
     .preview-image { max-width: 220px; max-height: 220px; border-radius: 8px; cursor: pointer; }
     .preview-video, .preview-audio { max-width: 100%; border-radius: 8px; }
     .hidden { display: none !important; }
-    .btn-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    .btn-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
 
-    /* ==================== Lightbox ==================== */
     .lightbox {
       position: fixed; inset: 0; z-index: 999;
       background: rgba(0, 0, 0, 0.92);
@@ -169,37 +177,20 @@
       max-width: 95vw; max-height: 90vh;
       display: flex; align-items: center; justify-content: center;
     }
-    .lightbox-content img {
-      max-width: 100%; max-height: 90vh; border-radius: 8px;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
-    }
-    .lightbox-content video {
-      max-width: 95vw; max-height: 90vh; border-radius: 8px;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.5); background: black;
-    }
-    .lightbox-content audio {
-      width: min(500px, 90vw);
-    }
-    .lightbox-content .audio-wrap {
-      display: flex; flex-direction: column; align-items: center; gap: 1rem;
-      padding: 2rem; background: rgba(255,255,255,0.05); border-radius: 12px;
-    }
+    .lightbox-content img { max-width: 100%; max-height: 90vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
+    .lightbox-content video { max-width: 95vw; max-height: 90vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); background: black; }
+    .lightbox-content audio { width: min(500px, 90vw); }
+    .lightbox-content .audio-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 2rem; background: rgba(255,255,255,0.05); border-radius: 12px; }
     .lightbox-content .audio-wrap .icon { font-size: 4rem; }
-    .lightbox-content iframe {
-      width: 90vw; height: 85vh; border: none; border-radius: 8px; background: white;
-    }
+    .lightbox-content iframe { width: 90vw; height: 85vh; border: none; border-radius: 8px; background: white; }
     .lightbox-content pre {
-      background: rgba(255,255,255,0.05); padding: 1.5rem;
-      border-radius: 8px; max-width: 90vw; max-height: 85vh;
-      overflow: auto; white-space: pre-wrap; word-wrap: break-word;
-      color: white; font-family: 'Courier New', monospace;
-      direction: ltr; text-align: left; font-size: 0.9rem;
-      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 8px;
+      max-width: 90vw; max-height: 85vh; overflow: auto;
+      white-space: pre-wrap; word-wrap: break-word; color: white;
+      font-family: 'Courier New', monospace; direction: ltr; text-align: left;
+      font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.1);
     }
-    .lightbox-content .msg {
-      color: white; padding: 2rem; text-align: center;
-      background: rgba(255,255,255,0.05); border-radius: 12px;
-    }
+    .lightbox-content .msg { color: white; padding: 2rem; text-align: center; background: rgba(255,255,255,0.05); border-radius: 12px; }
 
     @media (max-width: 600px) {
       header h1 { font-size: 1.4rem; }
@@ -238,6 +229,14 @@
       <div id="connected-actions" class="btn-row hidden">
         <button onclick="disconnectPeer()" class="danger small">✕ قطع الاتصال</button>
       </div>
+
+      <!-- زر التثبيت (يظهر تلقائياً لما المتصفح يدعمه) -->
+      <div id="install-section" class="btn-row hidden" style="justify-content:center;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);">
+        <button id="install-btn" class="install-btn" onclick="installPWA()">
+          <span>📲</span>
+          <span>تثبيت التطبيق على الشاشة الرئيسية</span>
+        </button>
+      </div>
     </div>
 
     <div class="card hidden" id="send-card">
@@ -263,7 +262,7 @@
     </div>
   </div>
 
-  <!-- Lightbox للمعاينة -->
+  <!-- Lightbox -->
   <div id="lightbox" class="lightbox hidden">
     <button class="lightbox-close" onclick="closeLightbox()">✕</button>
     <div class="lightbox-title" id="lightbox-title"></div>
@@ -271,16 +270,43 @@
   </div>
 
   <script>
-    // ==================== الثوابت (محسّنة للسرعة) ====================
-    const CHUNK_SIZE = 64 * 1024;                 // 64KB (كان 32KB)
-    const MAX_BUFFERED_AMOUNT = 16 * 1024 * 1024; // 16MB (كان 8MB)
-    const BUFFER_WAIT_MS = 3;                     // 3ms (كان 20ms)
-    const UI_UPDATE_INTERVAL = 100;               // 10 تحديثات/ثانية كحد أقصى
+    // ==================== Install Prompt ====================
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('install-section').classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('install-section').classList.add('hidden');
+      deferredInstallPrompt = null;
+    });
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) {
+        alert('لتثبيت التطبيق:\n\n' +
+              '📱 Android/Chrome: قائمة المتصفح → "تثبيت التطبيق" أو "إضافة للشاشة الرئيسية"\n' +
+              '🍎 iOS/Safari: زر المشاركة → "إضافة إلى الشاشة الرئيسية"\n' +
+              '💻 Desktop: أيقونة التثبيت في شريط العنوان');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('install-section').classList.add('hidden');
+    }
+
+    // ==================== الثوابت ====================
+    const CHUNK_SIZE = 64 * 1024;
+    const MAX_BUFFERED_AMOUNT = 16 * 1024 * 1024;
+    const BUFFER_WAIT_MS = 3;
+    const UI_UPDATE_INTERVAL = 100;
     const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const ID_LENGTH = 6;
     const ID_PREFIX = 'ft-';
 
-    // ==================== الحالة ====================
     let peer = null;
     let conn = null;
     let myId = '';
@@ -308,9 +334,7 @@
       for (let i = 0; i < ID_LENGTH; i++) id += ID_CHARS[Math.floor(Math.random() * ID_CHARS.length)];
       return id;
     }
-    function generateFileId() {
-      return 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-    }
+    function generateFileId() { return 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
     function escapeHtml(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -338,14 +362,12 @@
       if (/\.(txt|md|json|js|css|html|htm|xml|py|java|c|cpp|cs|php|rb|go|rs)$/i.test(name || '')) return true;
       return false;
     }
-
-    // ==================== الحصول على RTCDataChannel ====================
     function getRtcDataChannel() {
       if (!conn) return null;
       return conn._dc || conn.dataChannel || null;
     }
 
-    // ==================== تهيئة PeerJS ====================
+    // ==================== PeerJS ====================
     function initPeer() {
       const fullId = ID_PREFIX + generateShortId();
       updateStatus('connecting', 'جاري الاتصال بالخادم...');
@@ -488,7 +510,7 @@
       }
     }
 
-    // ==================== الإرسال (محسّن - pipelined) ====================
+    // ==================== الإرسال ====================
     async function processSendQueue() {
       isSending = true;
       while (sendQueue.length > 0) {
@@ -504,8 +526,6 @@
       const totalSize = file.size;
       const mime = file.type || 'application/octet-stream';
       const displayName = path || file.name;
-
-      // إنشاء رابط معاينة للملفات القابلة للمعاينة
       const previewUrl = isPreviewable(mime, displayName) ? URL.createObjectURL(file) : null;
 
       outgoingTransfers.set(fileId, {
@@ -516,14 +536,10 @@
       document.getElementById('outgoing-card').classList.remove('hidden');
       addTransferUI('outgoing', fileId, outgoingTransfers.get(fileId));
 
-      // رأس الملف
       conn.send({ type: 'file-start', fileId, name: displayName, size: totalSize, mime });
 
       const dc = getRtcDataChannel();
-      let offset = 0;
       let sent = 0;
-
-      // ============ Pipelining: نقرأ القطعة التالية أثناء إرسال الحالية ============
       let readOffset = 0;
       const readNext = async () => {
         if (readOffset >= totalSize) return null;
@@ -532,36 +548,27 @@
         readOffset = end;
         return buf;
       };
-
       let pendingRead = readNext();
 
       try {
         while (true) {
           const currentBuffer = await pendingRead;
           if (!currentBuffer) break;
-
-          // ابدأ بقراءة القطعة التالية فوراً (pipelined)
           pendingRead = readNext();
 
-          // Backpressure check
           if (dc && typeof dc.bufferedAmount === 'number') {
             while (dc.bufferedAmount > MAX_BUFFERED_AMOUNT) {
               await new Promise(r => setTimeout(r, BUFFER_WAIT_MS));
             }
           }
 
-          // الإرسال
-          try {
-            conn.send({ type: 'file-chunk', fileId, data: currentBuffer });
-          } catch (err) {
+          try { conn.send({ type: 'file-chunk', fileId, data: currentBuffer }); }
+          catch (err) {
             await new Promise(r => setTimeout(r, 50));
             conn.send({ type: 'file-chunk', fileId, data: currentBuffer });
           }
 
           sent += currentBuffer.byteLength;
-          offset = sent;
-
-          // UI update مخفف (10 مرات/ثانية كحد أقصى)
           const now = Date.now();
           const entry = outgoingTransfers.get(fileId);
           if (now - entry.lastUIUpdate > UI_UPDATE_INTERVAL) {
@@ -572,7 +579,6 @@
           }
         }
       } finally {
-        // إنهاء
         conn.send({ type: 'file-end', fileId });
         const entry = outgoingTransfers.get(fileId);
         entry.sent = totalSize;
@@ -582,7 +588,7 @@
       }
     }
 
-    // ==================== الاستقبال (محسّن - بدون promise chain) ====================
+    // ==================== الاستقبال ====================
     function handleIncomingData(data) {
       if (!data || !data.type) return;
 
@@ -600,33 +606,21 @@
         const entry = incomingTransfers.get(data.fileId);
         if (!entry) return;
 
-        // استخراج البيانات بشكل متزامن (بدون await)
         let part = null;
-        if (data.data instanceof Blob) {
-          part = data.data;
-        } else if (data.data instanceof ArrayBuffer) {
-          part = data.data;
-        } else if (ArrayBuffer.isView(data.data)) {
+        if (data.data instanceof Blob) part = data.data;
+        else if (data.data instanceof ArrayBuffer) part = data.data;
+        else if (ArrayBuffer.isView(data.data)) {
           const view = data.data;
-          if (view.byteOffset === 0 && view.byteLength === view.buffer.byteLength) {
-            part = view.buffer;
-          } else {
-            part = view.slice().buffer;
-          }
-        } else if (data.data && typeof data.data.byteLength === 'number') {
-          part = data.data;
+          part = (view.byteOffset === 0 && view.byteLength === view.buffer.byteLength)
+            ? view.buffer : view.slice().buffer;
         }
+        else if (data.data && typeof data.data.byteLength === 'number') part = data.data;
 
-        if (part === null) {
-          console.warn('Unknown chunk data type:', data.data);
-          return;
-        }
+        if (part === null) { console.warn('Unknown chunk type'); return; }
 
         entry.chunks.push(part);
-        const partSize = (part.byteLength !== undefined) ? part.byteLength : (part.size || 0);
-        entry.received += partSize;
+        entry.received += (part.byteLength !== undefined) ? part.byteLength : (part.size || 0);
 
-        // UI update مخفف
         const now = Date.now();
         if (now - entry.lastUIUpdate > UI_UPDATE_INTERVAL) {
           entry.speed = entry.received / ((now - entry.startTime) / 1000);
@@ -652,15 +646,10 @@
       item.className = 'transfer-item';
       item.id = `transfer-${direction}-${fileId}`;
       const icon = getFileIcon(entry.mime, entry.name);
-
-      // لو الصورة، نعرض thumbnail
       let iconHtml;
       if (entry.mime && entry.mime.startsWith('image/') && (entry.previewUrl || entry.blobUrl)) {
-        const url = entry.previewUrl || entry.blobUrl;
-        iconHtml = `<img src="${url}" alt="" />`;
-      } else {
-        iconHtml = icon;
-      }
+        iconHtml = `<img src="${entry.previewUrl || entry.blobUrl}" alt="" />`;
+      } else iconHtml = icon;
 
       item.innerHTML = `
         <div class="transfer-header">
@@ -686,22 +675,17 @@
       if (!item) return;
 
       const progress = entry.size > 0
-        ? ((direction === 'outgoing' ? entry.sent : entry.received) || 0) / entry.size * 100
-        : 0;
+        ? ((direction === 'outgoing' ? entry.sent : entry.received) || 0) / entry.size * 100 : 0;
       const fill = item.querySelector('.progress-fill');
       if (fill) fill.style.width = Math.min(100, progress) + '%';
 
       const speedText = item.querySelector('.speed-text');
       if (speedText) {
-        if (entry.status === 'done') {
-          speedText.textContent = ' • ' + formatSpeed(entry.speed);
-        } else if (entry.speed > 0) {
+        if (entry.status === 'done') speedText.textContent = ' • ' + formatSpeed(entry.speed);
+        else if (entry.speed > 0) {
           const remaining = entry.size - (direction === 'outgoing' ? entry.sent : entry.received);
-          const eta = remaining / entry.speed;
-          speedText.textContent = ` • ${formatSpeed(entry.speed)} • متبقي ${formatEta(eta)}`;
-        } else {
-          speedText.textContent = '';
-        }
+          speedText.textContent = ` • ${formatSpeed(entry.speed)} • متبقي ${formatEta(remaining / entry.speed)}`;
+        } else speedText.textContent = '';
       }
 
       const statusEl = item.querySelector('.transfer-status');
@@ -713,20 +697,14 @@
         else if (entry.status === 'error') statusEl.textContent = '✗ خطأ';
       }
 
-      // أزرار المعاينة/التحميل
       const actionsEl = item.querySelector('.transfer-actions');
       if (actionsEl && entry.status === 'done') {
         const hasPreview = isPreviewable(entry.mime, entry.name) && (entry.blobUrl || entry.previewUrl);
-
         if (direction === 'incoming' && entry.blobUrl) {
           let previewInline = '';
-          if (entry.mime.startsWith('image/')) {
-            previewInline = `<img src="${entry.blobUrl}" class="preview-image" onclick="openPreview('${fileId}','incoming')" />`;
-          } else if (entry.mime.startsWith('video/')) {
-            previewInline = `<video src="${entry.blobUrl}" controls class="preview-video"></video>`;
-          } else if (entry.mime.startsWith('audio/')) {
-            previewInline = `<audio src="${entry.blobUrl}" controls class="preview-audio"></audio>`;
-          }
+          if (entry.mime.startsWith('image/')) previewInline = `<img src="${entry.blobUrl}" class="preview-image" onclick="openPreview('${fileId}','incoming')" />`;
+          else if (entry.mime.startsWith('video/')) previewInline = `<video src="${entry.blobUrl}" controls class="preview-video"></video>`;
+          else if (entry.mime.startsWith('audio/')) previewInline = `<audio src="${entry.blobUrl}" controls class="preview-audio"></audio>`;
           actionsEl.innerHTML = `
             ${hasPreview ? `<button onclick="openPreview('${fileId}','incoming')" class="small preview-btn">👁️ معاينة</button>` : ''}
             <button onclick="downloadReceived('${fileId}')" class="small">⬇️ تحميل</button>
@@ -750,15 +728,12 @@
       a.click();
     }
 
-    // ==================== Lightbox للمعاينة ====================
+    // ==================== Lightbox ====================
     function openPreview(fileId, direction) {
-      const entry = direction === 'incoming'
-        ? incomingTransfers.get(fileId)
-        : outgoingTransfers.get(fileId);
+      const entry = direction === 'incoming' ? incomingTransfers.get(fileId) : outgoingTransfers.get(fileId);
       if (!entry) return;
       const url = direction === 'incoming' ? entry.blobUrl : entry.previewUrl;
       if (!url) { alert('المعاينة غير متوفرة لهذا الملف'); return; }
-
       openLightbox(url, entry.mime || '', entry.name || '');
     }
 
@@ -766,49 +741,29 @@
       const lb = document.getElementById('lightbox');
       const content = document.getElementById('lightbox-content');
       document.getElementById('lightbox-title').textContent = name;
-
-      // نحتاج نتحقق من نوع الملف
       const lowerName = (name || '').toLowerCase();
 
-      if (mime.startsWith('image/')) {
-        content.innerHTML = `<img src="${url}" alt="${escapeHtml(name)}" />`;
-      }
-      else if (mime.startsWith('video/')) {
-        content.innerHTML = `<video src="${url}" controls autoplay></video>`;
-      }
-      else if (mime.startsWith('audio/')) {
-        content.innerHTML = `
-          <div class="audio-wrap">
-            <div class="icon">🎵</div>
-            <div style="color:white;font-weight:600">${escapeHtml(name)}</div>
-            <audio src="${url}" controls autoplay></audio>
-          </div>
-        `;
-      }
-      else if (mime === 'application/pdf' || lowerName.endsWith('.pdf')) {
-        content.innerHTML = `<iframe src="${url}" sandbox="allow-same-origin"></iframe>`;
-      }
-      else if (lowerName.match(/\.(html?|htm)$/)) {
-        content.innerHTML = `<iframe src="${url}" sandbox="allow-scripts allow-forms"></iframe>`;
-      }
-      else if (mime.startsWith('text/') || lowerName.match(/\.(txt|md|json|js|css|xml|py|java|c|cpp|cs|php|rb|go|rs|log|yml|yaml)$/)) {
-        // معاينة نص - نحتاج نقرأ من Blob
-        fetch(url).then(r => r.text()).then(text => {
-          const truncated = text.length > 500000
-            ? text.slice(0, 500000) + '\n\n... (المحتوى مقطوع، الملف كبير جداً)'
-            : text;
-          content.innerHTML = `<pre>${escapeHtml(truncated)}</pre>`;
-        }).catch(err => {
-          content.innerHTML = `<div class="msg">⚠️ فشل قراءة الملف: ${escapeHtml(err.message)}</div>`;
-        });
-      }
-      else {
-        content.innerHTML = `<div class="msg">
-          <div style="font-size:3rem;margin-bottom:1rem">📎</div>
-          <div>لا يمكن معاينة هذا النوع من الملفات</div>
-          <div style="color:#a1a1aa;font-size:0.85rem;margin-top:0.5rem">${escapeHtml(name)}</div>
+      if (mime.startsWith('image/')) content.innerHTML = `<img src="${url}" alt="${escapeHtml(name)}" />`;
+      else if (mime.startsWith('video/')) content.innerHTML = `<video src="${url}" controls autoplay></video>`;
+      else if (mime.startsWith('audio/')) content.innerHTML = `
+        <div class="audio-wrap">
+          <div class="icon">🎵</div>
+          <div style="color:white;font-weight:600">${escapeHtml(name)}</div>
+          <audio src="${url}" controls autoplay></audio>
         </div>`;
+      else if (mime === 'application/pdf' || lowerName.endsWith('.pdf')) content.innerHTML = `<iframe src="${url}" sandbox="allow-same-origin"></iframe>`;
+      else if (lowerName.match(/\.(html?|htm)$/)) content.innerHTML = `<iframe src="${url}" sandbox="allow-scripts allow-forms"></iframe>`;
+      else if (mime.startsWith('text/') || lowerName.match(/\.(txt|md|json|js|css|xml|py|java|c|cpp|cs|php|rb|go|rs|log|yml|yaml)$/)) {
+        fetch(url).then(r => r.text()).then(text => {
+          const truncated = text.length > 500000 ? text.slice(0, 500000) + '\n\n... (المحتوى مقطوع)' : text;
+          content.innerHTML = `<pre>${escapeHtml(truncated)}</pre>`;
+        }).catch(err => { content.innerHTML = `<div class="msg">⚠️ فشل قراءة الملف: ${escapeHtml(err.message)}</div>`; });
       }
+      else content.innerHTML = `<div class="msg">
+        <div style="font-size:3rem;margin-bottom:1rem">📎</div>
+        <div>لا يمكن معاينة هذا النوع من الملفات</div>
+        <div style="color:#a1a1aa;font-size:0.85rem;margin-top:0.5rem">${escapeHtml(name)}</div>
+      </div>`;
 
       lb.classList.remove('hidden');
     }
@@ -816,30 +771,24 @@
     function closeLightbox() {
       const lb = document.getElementById('lightbox');
       const content = document.getElementById('lightbox-content');
-      // أوقف أي فيديو/صوت شغال
       content.querySelectorAll('video, audio').forEach(v => { try { v.pause(); v.src = ''; } catch (e) {} });
       content.innerHTML = '';
       lb.classList.add('hidden');
     }
 
-    // ==================== أحداث ====================
+    // ==================== الإقلاع ====================
     document.addEventListener('DOMContentLoaded', () => {
       initPeer();
 
       document.getElementById('file-input').addEventListener('change', (e) => {
-        handleFilesSelected(e.target.files);
-        e.target.value = '';
+        handleFilesSelected(e.target.files); e.target.value = '';
       });
 
       const dropZone = document.getElementById('drop-zone');
       dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
       dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-      dropZone.addEventListener('drop', (e) => {
-        e.preventDefault(); dropZone.classList.remove('dragover');
-        handleDropItems(e.dataTransfer);
-      });
+      dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); handleDropItems(e.dataTransfer); });
 
-      // منع المتصفح من فتح الملف عند إفلاته خارج المنطقة
       window.addEventListener('dragover', (e) => e.preventDefault());
       window.addEventListener('drop', (e) => e.preventDefault());
 
@@ -847,18 +796,14 @@
         if (e.key === 'Enter') connectToPeer();
       });
 
-      // إغلاق lightbox بـ Escape
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !document.getElementById('lightbox').classList.contains('hidden')) {
-          closeLightbox();
-        }
+        if (e.key === 'Escape' && !document.getElementById('lightbox').classList.contains('hidden')) closeLightbox();
       });
     });
 
     window.addEventListener('beforeunload', (e) => {
       if (incomingTransfers.size > 0 || outgoingTransfers.size > 0 || sendQueue.length > 0) {
-        e.preventDefault();
-        e.returnValue = '';
+        e.preventDefault(); e.returnValue = '';
       }
     });
   </script>
