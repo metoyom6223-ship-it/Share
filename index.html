@@ -72,6 +72,7 @@
     button.secondary { background: var(--bg-2); border: 1px solid var(--border); }
     button.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
     button.small { padding: 0.5rem 0.9rem; font-size: 0.85rem; }
+    button.preview-btn { background: rgba(56, 189, 248, 0.15); color: var(--accent-2); }
     .status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; padding: 0.5rem 0; }
     .status-dot {
       width: 10px; height: 10px; border-radius: 50%;
@@ -100,7 +101,15 @@
     .transfer-header {
       display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;
     }
-    .transfer-icon { font-size: 1.5rem; flex-shrink: 0; }
+    .transfer-icon {
+      font-size: 1.5rem; flex-shrink: 0;
+      width: 48px; height: 48px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.05); overflow: hidden;
+    }
+    .transfer-icon img {
+      width: 100%; height: 100%; object-fit: cover; border-radius: 8px;
+    }
     .transfer-info { flex: 1; min-width: 0; }
     .transfer-name {
       font-weight: 600; font-size: 0.9rem;
@@ -121,18 +130,84 @@
     }
     .progress-fill {
       height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      border-radius: 3px; transition: width 0.15s; width: 0%;
+      border-radius: 3px; transition: width 0.1s linear; width: 0%;
     }
-    .transfer-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
-    .preview-image { max-width: 220px; max-height: 220px; border-radius: 8px; }
+    .transfer-actions {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem;
+    }
+    .transfer-actions .hint {
+      font-size: 0.8rem; color: var(--success);
+    }
+    .preview-image { max-width: 220px; max-height: 220px; border-radius: 8px; cursor: pointer; }
     .preview-video, .preview-audio { max-width: 100%; border-radius: 8px; }
     .hidden { display: none !important; }
     .btn-row { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+
+    /* ==================== Lightbox ==================== */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(0, 0, 0, 0.92);
+      display: flex; align-items: center; justify-content: center;
+      padding: 2rem; animation: fadeIn 0.2s;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .lightbox-close {
+      position: absolute; top: 1rem; left: 1rem;
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(255,255,255,0.15); border: none; color: white;
+      font-size: 1.3rem; cursor: pointer; z-index: 1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lightbox-close:hover { background: rgba(255,255,255,0.25); transform: none; }
+    .lightbox-title {
+      position: absolute; top: 1rem; right: 1rem;
+      color: white; font-size: 0.95rem; font-weight: 600;
+      max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: rgba(0,0,0,0.5); padding: 0.5rem 1rem; border-radius: 8px;
+    }
+    .lightbox-content {
+      max-width: 95vw; max-height: 90vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lightbox-content img {
+      max-width: 100%; max-height: 90vh; border-radius: 8px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    }
+    .lightbox-content video {
+      max-width: 95vw; max-height: 90vh; border-radius: 8px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5); background: black;
+    }
+    .lightbox-content audio {
+      width: min(500px, 90vw);
+    }
+    .lightbox-content .audio-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 1rem;
+      padding: 2rem; background: rgba(255,255,255,0.05); border-radius: 12px;
+    }
+    .lightbox-content .audio-wrap .icon { font-size: 4rem; }
+    .lightbox-content iframe {
+      width: 90vw; height: 85vh; border: none; border-radius: 8px; background: white;
+    }
+    .lightbox-content pre {
+      background: rgba(255,255,255,0.05); padding: 1.5rem;
+      border-radius: 8px; max-width: 90vw; max-height: 85vh;
+      overflow: auto; white-space: pre-wrap; word-wrap: break-word;
+      color: white; font-family: 'Courier New', monospace;
+      direction: ltr; text-align: left; font-size: 0.9rem;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .lightbox-content .msg {
+      color: white; padding: 2rem; text-align: center;
+      background: rgba(255,255,255,0.05); border-radius: 12px;
+    }
+
     @media (max-width: 600px) {
       header h1 { font-size: 1.4rem; }
       .my-id-code { font-size: 1.5rem; }
       .connect-row { flex-direction: column; }
       .drop-zone { padding: 1.5rem 1rem; }
+      .lightbox { padding: 1rem; }
+      .lightbox-title { max-width: 50%; font-size: 0.8rem; }
     }
   </style>
 </head>
@@ -143,7 +218,6 @@
       <p>أرسل أي نوع من الملفات مباشرة بين الأجهزة — بدون خادم</p>
     </header>
 
-    <!-- الاتصال -->
     <div class="card">
       <div class="card-title">🔗 الاتصال</div>
       <div class="my-id-box">
@@ -166,7 +240,6 @@
       </div>
     </div>
 
-    <!-- الإرسال -->
     <div class="card hidden" id="send-card">
       <div class="card-title">📤 إرسال ملفات</div>
       <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
@@ -179,23 +252,30 @@
       </div>
     </div>
 
-    <!-- المُرسَلة -->
     <div class="card hidden" id="outgoing-card">
       <div class="card-title">📤 الملفات المُرسَلة</div>
       <div id="outgoing-list"></div>
     </div>
 
-    <!-- المُستلمة -->
     <div class="card hidden" id="incoming-card">
       <div class="card-title">📥 الملفات المُستلمة</div>
       <div id="incoming-list"></div>
     </div>
   </div>
 
+  <!-- Lightbox للمعاينة -->
+  <div id="lightbox" class="lightbox hidden">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <div class="lightbox-title" id="lightbox-title"></div>
+    <div class="lightbox-content" id="lightbox-content"></div>
+  </div>
+
   <script>
-    // ==================== الثوابت ====================
-    const CHUNK_SIZE = 32 * 1024;                // 32KB لكل قطعة
-    const MAX_BUFFERED_AMOUNT = 8 * 1024 * 1024; // 8MB حد التخزين المؤقت
+    // ==================== الثوابت (محسّنة للسرعة) ====================
+    const CHUNK_SIZE = 64 * 1024;                 // 64KB (كان 32KB)
+    const MAX_BUFFERED_AMOUNT = 16 * 1024 * 1024; // 16MB (كان 8MB)
+    const BUFFER_WAIT_MS = 3;                     // 3ms (كان 20ms)
+    const UI_UPDATE_INTERVAL = 100;               // 10 تحديثات/ثانية كحد أقصى
     const ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const ID_LENGTH = 6;
     const ID_PREFIX = 'ft-';
@@ -209,21 +289,23 @@
     const sendQueue = [];
     let isSending = false;
 
-    // ==================== دوال مساعدة ====================
+    // ==================== أدوات مساعدة ====================
     function formatSize(bytes) {
       if (bytes === 0) return '0 B';
-      const k = 1024;
-      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
       const i = Math.floor(Math.log(bytes) / Math.log(k));
       return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
     }
     function formatSpeed(bps) { return formatSize(bps) + '/s'; }
-
+    function formatEta(seconds) {
+      if (!isFinite(seconds) || seconds <= 0) return '';
+      if (seconds < 60) return `${Math.ceil(seconds)}ث`;
+      const m = Math.floor(seconds / 60), s = Math.floor(seconds % 60);
+      return `${m}د ${s}ث`;
+    }
     function generateShortId() {
       let id = '';
-      for (let i = 0; i < ID_LENGTH; i++) {
-        id += ID_CHARS[Math.floor(Math.random() * ID_CHARS.length)];
-      }
+      for (let i = 0; i < ID_LENGTH; i++) id += ID_CHARS[Math.floor(Math.random() * ID_CHARS.length)];
       return id;
     }
     function generateFileId() {
@@ -248,12 +330,25 @@
       if (['html','htm','css','js','json','py'].includes(ext)) return '💻';
       return '📎';
     }
+    function isPreviewable(mime, name) {
+      if (!mime) mime = '';
+      if (mime.startsWith('image/') || mime.startsWith('video/') || mime.startsWith('audio/')) return true;
+      if (mime === 'application/pdf') return true;
+      if (mime.startsWith('text/')) return true;
+      if (/\.(txt|md|json|js|css|html|htm|xml|py|java|c|cpp|cs|php|rb|go|rs)$/i.test(name || '')) return true;
+      return false;
+    }
+
+    // ==================== الحصول على RTCDataChannel ====================
+    function getRtcDataChannel() {
+      if (!conn) return null;
+      return conn._dc || conn.dataChannel || null;
+    }
 
     // ==================== تهيئة PeerJS ====================
     function initPeer() {
       const fullId = ID_PREFIX + generateShortId();
       updateStatus('connecting', 'جاري الاتصال بالخادم...');
-
       peer = new Peer(fullId, { debug: 1 });
 
       peer.on('open', (id) => {
@@ -262,48 +357,33 @@
         updateStatus('ready', 'جاهز — شارك رمزك أو أدخل رمز الطرف الآخر');
         document.getElementById('connect-btn').disabled = false;
       });
-
       peer.on('connection', (connection) => {
         if (conn && conn.open) { connection.close(); return; }
         conn = connection;
         setupConnection(connection);
       });
-
       peer.on('error', (err) => {
         console.error('Peer error:', err);
-        if (err.type === 'unavailable-id') {
-          peer.destroy();
-          setTimeout(initPeer, 500);
-        } else {
-          updateStatus('error', 'خطأ: ' + err.message);
-        }
+        if (err.type === 'unavailable-id') { peer.destroy(); setTimeout(initPeer, 500); }
+        else updateStatus('error', 'خطأ: ' + err.message);
       });
-
       peer.on('disconnected', () => {
         updateStatus('connecting', 'انقطع الاتصال بالخادم — جاري المحاولة...');
-        setTimeout(() => {
-          if (peer && !peer.destroyed) peer.reconnect();
-        }, 2000);
+        setTimeout(() => { if (peer && !peer.destroyed) peer.reconnect(); }, 2000);
       });
     }
 
     function connectToPeer() {
       const input = document.getElementById('peer-id-input');
       let shortId = input.value.trim().toUpperCase();
-      if (shortId.startsWith(ID_PREFIX.toUpperCase())) {
-        shortId = shortId.slice(ID_PREFIX.length);
-      }
+      if (shortId.startsWith(ID_PREFIX.toUpperCase())) shortId = shortId.slice(ID_PREFIX.length);
       if (!shortId) { alert('أدخل رمز الطرف الآخر أولاً'); return; }
-      if (shortId.length !== ID_LENGTH) {
-        alert('الرمز يجب أن يكون ' + ID_LENGTH + ' أحرف'); return;
-      }
-
+      if (shortId.length !== ID_LENGTH) { alert('الرمز يجب أن يكون ' + ID_LENGTH + ' أحرف'); return; }
       const fullId = ID_PREFIX + shortId;
       if (fullId === myId) { alert('لا يمكنك الاتصال بنفسك!'); return; }
 
       updateStatus('connecting', 'جاري الاتصال بـ ' + shortId + '...');
       document.getElementById('connect-btn').disabled = true;
-
       const connection = peer.connect(fullId, { reliable: true, serialization: 'binary' });
       conn = connection;
       setupConnection(connection);
@@ -315,11 +395,7 @@
           document.getElementById('connect-btn').disabled = false;
         }
       }, 15000);
-
-      connection.on('open', () => {
-        clearTimeout(timeout);
-        document.getElementById('connect-btn').disabled = false;
-      });
+      connection.on('open', () => { clearTimeout(timeout); document.getElementById('connect-btn').disabled = false; });
     }
 
     function disconnectPeer() {
@@ -338,9 +414,7 @@
         document.getElementById('send-card').classList.remove('hidden');
         document.getElementById('peer-id-input').value = '';
       });
-
       connection.on('data', handleIncomingData);
-
       connection.on('close', () => {
         updateStatus('ready', 'انقطع الاتصال — يمكنك إعادة الاتصال');
         document.getElementById('connect-section').classList.remove('hidden');
@@ -348,37 +422,24 @@
         document.getElementById('send-card').classList.add('hidden');
         conn = null;
       });
-
-      connection.on('error', (err) => {
-        console.error('Connection error:', err);
-        updateStatus('error', 'خطأ في الاتصال');
-      });
+      connection.on('error', (err) => { console.error('Connection error:', err); updateStatus('error', 'خطأ في الاتصال'); });
     }
 
-    // ==================== واجهة الحالة ====================
     function updateStatus(state, text) {
       const dot = document.getElementById('status-dot');
-      const textEl = document.getElementById('status-text');
       dot.className = 'status-dot' + (state === 'connected' ? ' connected'
         : state === 'connecting' ? ' connecting' : '');
-      textEl.textContent = text;
+      document.getElementById('status-text').textContent = text;
     }
 
     function copyMyId(btn) {
       const code = document.getElementById('my-id-display').textContent;
       if (code === '------') return;
       const orig = btn.textContent;
-
-      const done = () => {
-        btn.textContent = '✓ تم النسخ!';
-        setTimeout(() => btn.textContent = orig, 1500);
-      };
-
+      const done = () => { btn.textContent = '✓ تم النسخ!'; setTimeout(() => btn.textContent = orig, 1500); };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(code).then(done).catch(() => fallbackCopy(code, done));
-      } else {
-        fallbackCopy(code, done);
-      }
+      } else fallbackCopy(code, done);
     }
     function fallbackCopy(text, cb) {
       const ta = document.createElement('textarea');
@@ -388,12 +449,9 @@
       ta.remove();
     }
 
-    // ==================== اختيار الملفات (مع دعم المجلدات) ====================
+    // ==================== اختيار الملفات ====================
     async function handleFilesSelected(fileList) {
-      if (!conn || !conn.open) {
-        alert('يجب الاتصال أولاً بإدخال رمز الطرف الآخر');
-        return;
-      }
+      if (!conn || !conn.open) { alert('يجب الاتصال أولاً بإدخال رمز الطرف الآخر'); return; }
       const files = Array.from(fileList || []);
       for (const file of files) sendQueue.push({ file, path: file.name });
       if (!isSending) processSendQueue();
@@ -403,8 +461,6 @@
       if (!conn || !conn.open) { alert('يجب الاتصال أولاً'); return; }
       const items = dataTransfer.items;
       const collected = [];
-
-      // دعم المجلدات عبر webkitGetAsEntry
       if (items && items.length && items[0].webkitGetAsEntry) {
         for (const item of items) {
           const entry = item.webkitGetAsEntry && item.webkitGetAsEntry();
@@ -412,9 +468,7 @@
         }
         for (const f of collected) sendQueue.push(f);
         if (!isSending) processSendQueue();
-      } else {
-        handleFilesSelected(dataTransfer.files);
-      }
+      } else handleFilesSelected(dataTransfer.files);
     }
 
     async function traverseEntry(entry, collected) {
@@ -434,17 +488,13 @@
       }
     }
 
-    // ==================== إرسال الملفات ====================
+    // ==================== الإرسال (محسّن - pipelined) ====================
     async function processSendQueue() {
       isSending = true;
       while (sendQueue.length > 0) {
         const item = sendQueue.shift();
-        try {
-          await sendSingleFile(item.file, item.path);
-        } catch (err) {
-          console.error('Send error:', err);
-          alert('فشل إرسال الملف: ' + item.file.name + '\n' + err.message);
-        }
+        try { await sendSingleFile(item.file, item.path); }
+        catch (err) { console.error('Send error:', err); alert('فشل إرسال الملف: ' + item.file.name + '\n' + err.message); }
       }
       isSending = false;
     }
@@ -455,63 +505,84 @@
       const mime = file.type || 'application/octet-stream';
       const displayName = path || file.name;
 
+      // إنشاء رابط معاينة للملفات القابلة للمعاينة
+      const previewUrl = isPreviewable(mime, displayName) ? URL.createObjectURL(file) : null;
+
       outgoingTransfers.set(fileId, {
         fileId, name: displayName, size: totalSize, mime,
-        sent: 0, status: 'sending', startTime: Date.now(), speed: 0
+        sent: 0, status: 'sending', startTime: Date.now(), speed: 0,
+        previewUrl, lastUIUpdate: 0
       });
       document.getElementById('outgoing-card').classList.remove('hidden');
       addTransferUI('outgoing', fileId, outgoingTransfers.get(fileId));
 
       // رأس الملف
-      conn.send({
-        type: 'file-start',
-        fileId,
-        name: displayName,
-        size: totalSize,
-        mime
-      });
+      conn.send({ type: 'file-start', fileId, name: displayName, size: totalSize, mime });
 
-      // قطع البيانات
+      const dc = getRtcDataChannel();
       let offset = 0;
-      let chunksSent = 0;
+      let sent = 0;
 
-      while (offset < totalSize) {
-        const end = Math.min(offset + CHUNK_SIZE, totalSize);
-        const buffer = await file.slice(offset, end).arrayBuffer();
+      // ============ Pipelining: نقرأ القطعة التالية أثناء إرسال الحالية ============
+      let readOffset = 0;
+      const readNext = async () => {
+        if (readOffset >= totalSize) return null;
+        const end = Math.min(readOffset + CHUNK_SIZE, totalSize);
+        const buf = await file.slice(readOffset, end).arrayBuffer();
+        readOffset = end;
+        return buf;
+      };
 
-        // ضبط الضغط الخلفي
-        if (conn.dataChannel && typeof conn.dataChannel.bufferedAmount === 'number') {
-          while (conn.dataChannel.bufferedAmount > MAX_BUFFERED_AMOUNT) {
-            await new Promise(r => setTimeout(r, 20));
+      let pendingRead = readNext();
+
+      try {
+        while (true) {
+          const currentBuffer = await pendingRead;
+          if (!currentBuffer) break;
+
+          // ابدأ بقراءة القطعة التالية فوراً (pipelined)
+          pendingRead = readNext();
+
+          // Backpressure check
+          if (dc && typeof dc.bufferedAmount === 'number') {
+            while (dc.bufferedAmount > MAX_BUFFERED_AMOUNT) {
+              await new Promise(r => setTimeout(r, BUFFER_WAIT_MS));
+            }
+          }
+
+          // الإرسال
+          try {
+            conn.send({ type: 'file-chunk', fileId, data: currentBuffer });
+          } catch (err) {
+            await new Promise(r => setTimeout(r, 50));
+            conn.send({ type: 'file-chunk', fileId, data: currentBuffer });
+          }
+
+          sent += currentBuffer.byteLength;
+          offset = sent;
+
+          // UI update مخفف (10 مرات/ثانية كحد أقصى)
+          const now = Date.now();
+          const entry = outgoingTransfers.get(fileId);
+          if (now - entry.lastUIUpdate > UI_UPDATE_INTERVAL) {
+            entry.sent = sent;
+            entry.speed = sent / ((now - entry.startTime) / 1000);
+            updateTransferUI('outgoing', fileId, entry);
+            entry.lastUIUpdate = now;
           }
         }
-
-        try {
-          conn.send({ type: 'file-chunk', fileId, data: buffer });
-        } catch (err) {
-          await new Promise(r => setTimeout(r, 100));
-          conn.send({ type: 'file-chunk', fileId, data: buffer });
-        }
-
-        offset = end;
-        chunksSent++;
-
+      } finally {
+        // إنهاء
+        conn.send({ type: 'file-end', fileId });
         const entry = outgoingTransfers.get(fileId);
-        entry.sent = offset;
-        entry.speed = offset / ((Date.now() - entry.startTime) / 1000);
+        entry.sent = totalSize;
+        entry.speed = totalSize / ((Date.now() - entry.startTime) / 1000);
+        entry.status = 'done';
         updateTransferUI('outgoing', fileId, entry);
-
-        // دفعة أمان صغيرة كل 50 قطعة
-        if (chunksSent % 50 === 0) await new Promise(r => setTimeout(r, 5));
       }
-
-      conn.send({ type: 'file-end', fileId });
-      const entry = outgoingTransfers.get(fileId);
-      entry.status = 'done';
-      updateTransferUI('outgoing', fileId, entry);
     }
 
-    // ==================== استقبال الملفات ====================
+    // ==================== الاستقبال (محسّن - بدون promise chain) ====================
     function handleIncomingData(data) {
       if (!data || !data.type) return;
 
@@ -519,7 +590,7 @@
         const entry = {
           fileId: data.fileId, name: data.name, size: data.size, mime: data.mime,
           chunks: [], received: 0, status: 'receiving',
-          startTime: Date.now(), speed: 0
+          startTime: Date.now(), speed: 0, lastUIUpdate: 0
         };
         incomingTransfers.set(data.fileId, entry);
         document.getElementById('incoming-card').classList.remove('hidden');
@@ -529,29 +600,48 @@
         const entry = incomingTransfers.get(data.fileId);
         if (!entry) return;
 
-        // سلسلة معالجة متسلسلة لضمان الترتيب
-        entry.chain = (entry.chain || Promise.resolve()).then(async () => {
-          let buffer;
-          if (data.data instanceof ArrayBuffer) buffer = data.data;
-          else if (data.data instanceof Uint8Array) buffer = data.data.buffer;
-          else if (data.data instanceof Blob) buffer = await data.data.arrayBuffer();
-          else return;
+        // استخراج البيانات بشكل متزامن (بدون await)
+        let part = null;
+        if (data.data instanceof Blob) {
+          part = data.data;
+        } else if (data.data instanceof ArrayBuffer) {
+          part = data.data;
+        } else if (ArrayBuffer.isView(data.data)) {
+          const view = data.data;
+          if (view.byteOffset === 0 && view.byteLength === view.buffer.byteLength) {
+            part = view.buffer;
+          } else {
+            part = view.slice().buffer;
+          }
+        } else if (data.data && typeof data.data.byteLength === 'number') {
+          part = data.data;
+        }
 
-          entry.chunks.push(buffer);
-          entry.received += buffer.byteLength;
-          entry.speed = entry.received / ((Date.now() - entry.startTime) / 1000);
+        if (part === null) {
+          console.warn('Unknown chunk data type:', data.data);
+          return;
+        }
+
+        entry.chunks.push(part);
+        const partSize = (part.byteLength !== undefined) ? part.byteLength : (part.size || 0);
+        entry.received += partSize;
+
+        // UI update مخفف
+        const now = Date.now();
+        if (now - entry.lastUIUpdate > UI_UPDATE_INTERVAL) {
+          entry.speed = entry.received / ((now - entry.startTime) / 1000);
           updateTransferUI('incoming', data.fileId, entry);
-        });
+          entry.lastUIUpdate = now;
+        }
       }
       else if (data.type === 'file-end') {
         const entry = incomingTransfers.get(data.fileId);
         if (!entry) return;
-        (entry.chain || Promise.resolve()).then(() => {
-          entry.status = 'done';
-          entry.blob = new Blob(entry.chunks, { type: entry.mime });
-          entry.blobUrl = URL.createObjectURL(entry.blob);
-          updateTransferUI('incoming', data.fileId, entry);
-        });
+        entry.status = 'done';
+        entry.speed = entry.received / ((Date.now() - entry.startTime) / 1000);
+        entry.blob = new Blob(entry.chunks, { type: entry.mime });
+        entry.blobUrl = URL.createObjectURL(entry.blob);
+        updateTransferUI('incoming', data.fileId, entry);
       }
     }
 
@@ -563,9 +653,18 @@
       item.id = `transfer-${direction}-${fileId}`;
       const icon = getFileIcon(entry.mime, entry.name);
 
+      // لو الصورة، نعرض thumbnail
+      let iconHtml;
+      if (entry.mime && entry.mime.startsWith('image/') && (entry.previewUrl || entry.blobUrl)) {
+        const url = entry.previewUrl || entry.blobUrl;
+        iconHtml = `<img src="${url}" alt="" />`;
+      } else {
+        iconHtml = icon;
+      }
+
       item.innerHTML = `
         <div class="transfer-header">
-          <div class="transfer-icon">${icon}</div>
+          <div class="transfer-icon">${iconHtml}</div>
           <div class="transfer-info">
             <div class="transfer-name" title="${escapeHtml(entry.name)}">${escapeHtml(entry.name)}</div>
             <div class="transfer-meta">
@@ -594,8 +693,15 @@
 
       const speedText = item.querySelector('.speed-text');
       if (speedText) {
-        speedText.textContent = (entry.speed > 0 && entry.status !== 'done')
-          ? ' • ' + formatSpeed(entry.speed) : '';
+        if (entry.status === 'done') {
+          speedText.textContent = ' • ' + formatSpeed(entry.speed);
+        } else if (entry.speed > 0) {
+          const remaining = entry.size - (direction === 'outgoing' ? entry.sent : entry.received);
+          const eta = remaining / entry.speed;
+          speedText.textContent = ` • ${formatSpeed(entry.speed)} • متبقي ${formatEta(eta)}`;
+        } else {
+          speedText.textContent = '';
+        }
       }
 
       const statusEl = item.querySelector('.transfer-status');
@@ -607,25 +713,30 @@
         else if (entry.status === 'error') statusEl.textContent = '✗ خطأ';
       }
 
+      // أزرار المعاينة/التحميل
       const actionsEl = item.querySelector('.transfer-actions');
-      if (actionsEl) {
-        if (entry.status === 'done') {
-          if (direction === 'incoming' && entry.blobUrl) {
-            let previewHtml = '';
-            if (entry.mime.startsWith('image/')) {
-              previewHtml = `<img src="${entry.blobUrl}" class="preview-image" />`;
-            } else if (entry.mime.startsWith('video/')) {
-              previewHtml = `<video src="${entry.blobUrl}" controls class="preview-video"></video>`;
-            } else if (entry.mime.startsWith('audio/')) {
-              previewHtml = `<audio src="${entry.blobUrl}" controls class="preview-audio"></audio>`;
-            }
-            actionsEl.innerHTML = `
-              <button onclick="downloadReceived('${fileId}')" class="small">⬇️ تحميل</button>
-              ${previewHtml}
-            `;
-          } else if (direction === 'outgoing') {
-            actionsEl.innerHTML = `<span style="font-size:0.85rem;color:var(--success);">✓ تم الإرسال بنجاح</span>`;
+      if (actionsEl && entry.status === 'done') {
+        const hasPreview = isPreviewable(entry.mime, entry.name) && (entry.blobUrl || entry.previewUrl);
+
+        if (direction === 'incoming' && entry.blobUrl) {
+          let previewInline = '';
+          if (entry.mime.startsWith('image/')) {
+            previewInline = `<img src="${entry.blobUrl}" class="preview-image" onclick="openPreview('${fileId}','incoming')" />`;
+          } else if (entry.mime.startsWith('video/')) {
+            previewInline = `<video src="${entry.blobUrl}" controls class="preview-video"></video>`;
+          } else if (entry.mime.startsWith('audio/')) {
+            previewInline = `<audio src="${entry.blobUrl}" controls class="preview-audio"></audio>`;
           }
+          actionsEl.innerHTML = `
+            ${hasPreview ? `<button onclick="openPreview('${fileId}','incoming')" class="small preview-btn">👁️ معاينة</button>` : ''}
+            <button onclick="downloadReceived('${fileId}')" class="small">⬇️ تحميل</button>
+            ${previewInline}
+          `;
+        } else if (direction === 'outgoing') {
+          actionsEl.innerHTML = `
+            ${hasPreview ? `<button onclick="openPreview('${fileId}','outgoing')" class="small preview-btn">👁️ معاينة</button>` : ''}
+            <span class="hint">✓ تم الإرسال بنجاح</span>
+          `;
         }
       }
     }
@@ -639,7 +750,79 @@
       a.click();
     }
 
-    // ==================== الأحداث ====================
+    // ==================== Lightbox للمعاينة ====================
+    function openPreview(fileId, direction) {
+      const entry = direction === 'incoming'
+        ? incomingTransfers.get(fileId)
+        : outgoingTransfers.get(fileId);
+      if (!entry) return;
+      const url = direction === 'incoming' ? entry.blobUrl : entry.previewUrl;
+      if (!url) { alert('المعاينة غير متوفرة لهذا الملف'); return; }
+
+      openLightbox(url, entry.mime || '', entry.name || '');
+    }
+
+    function openLightbox(url, mime, name) {
+      const lb = document.getElementById('lightbox');
+      const content = document.getElementById('lightbox-content');
+      document.getElementById('lightbox-title').textContent = name;
+
+      // نحتاج نتحقق من نوع الملف
+      const lowerName = (name || '').toLowerCase();
+
+      if (mime.startsWith('image/')) {
+        content.innerHTML = `<img src="${url}" alt="${escapeHtml(name)}" />`;
+      }
+      else if (mime.startsWith('video/')) {
+        content.innerHTML = `<video src="${url}" controls autoplay></video>`;
+      }
+      else if (mime.startsWith('audio/')) {
+        content.innerHTML = `
+          <div class="audio-wrap">
+            <div class="icon">🎵</div>
+            <div style="color:white;font-weight:600">${escapeHtml(name)}</div>
+            <audio src="${url}" controls autoplay></audio>
+          </div>
+        `;
+      }
+      else if (mime === 'application/pdf' || lowerName.endsWith('.pdf')) {
+        content.innerHTML = `<iframe src="${url}" sandbox="allow-same-origin"></iframe>`;
+      }
+      else if (lowerName.match(/\.(html?|htm)$/)) {
+        content.innerHTML = `<iframe src="${url}" sandbox="allow-scripts allow-forms"></iframe>`;
+      }
+      else if (mime.startsWith('text/') || lowerName.match(/\.(txt|md|json|js|css|xml|py|java|c|cpp|cs|php|rb|go|rs|log|yml|yaml)$/)) {
+        // معاينة نص - نحتاج نقرأ من Blob
+        fetch(url).then(r => r.text()).then(text => {
+          const truncated = text.length > 500000
+            ? text.slice(0, 500000) + '\n\n... (المحتوى مقطوع، الملف كبير جداً)'
+            : text;
+          content.innerHTML = `<pre>${escapeHtml(truncated)}</pre>`;
+        }).catch(err => {
+          content.innerHTML = `<div class="msg">⚠️ فشل قراءة الملف: ${escapeHtml(err.message)}</div>`;
+        });
+      }
+      else {
+        content.innerHTML = `<div class="msg">
+          <div style="font-size:3rem;margin-bottom:1rem">📎</div>
+          <div>لا يمكن معاينة هذا النوع من الملفات</div>
+          <div style="color:#a1a1aa;font-size:0.85rem;margin-top:0.5rem">${escapeHtml(name)}</div>
+        </div>`;
+      }
+
+      lb.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('lightbox');
+      const content = document.getElementById('lightbox-content');
+      // أوقف أي فيديو/صوت شغال
+      content.querySelectorAll('video, audio').forEach(v => { try { v.pause(); v.src = ''; } catch (e) {} });
+      content.innerHTML = '';
+      lb.classList.add('hidden');
+    }
+
+    // ==================== أحداث ====================
     document.addEventListener('DOMContentLoaded', () => {
       initPeer();
 
@@ -649,9 +832,7 @@
       });
 
       const dropZone = document.getElementById('drop-zone');
-      dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault(); dropZone.classList.add('dragover');
-      });
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
       dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
       dropZone.addEventListener('drop', (e) => {
         e.preventDefault(); dropZone.classList.remove('dragover');
@@ -665,9 +846,15 @@
       document.getElementById('peer-id-input').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') connectToPeer();
       });
+
+      // إغلاق lightbox بـ Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !document.getElementById('lightbox').classList.contains('hidden')) {
+          closeLightbox();
+        }
+      });
     });
 
-    // تحذير عند إغلاق الصفحة أثناء نقل جارٍ
     window.addEventListener('beforeunload', (e) => {
       if (incomingTransfers.size > 0 || outgoingTransfers.size > 0 || sendQueue.length > 0) {
         e.preventDefault();
